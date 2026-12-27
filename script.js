@@ -1,6 +1,7 @@
-// ========== TOAST NOTIFICATIONS (Day 32: click to dismiss) ==========
+// ========== TOAST ==========
 function showToast(message, type = 'success') {
   const container = document.getElementById('toast-container');
+  if (!container) return;
   const toast = document.createElement('div');
   toast.className = `toast ${type}`;
   toast.textContent = message;
@@ -20,27 +21,26 @@ if (hamburger) {
 }
 document.querySelectorAll('.nav-links a').forEach(link => {
   link.addEventListener('click', () => {
-    hamburger.classList.remove('active');
-    navLinks.classList.remove('active');
+    hamburger?.classList.remove('active');
+    navLinks?.classList.remove('active');
   });
 });
 
 // ========== SMOOTH SCROLL ==========
 document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-  anchor.addEventListener('click', function(e) {
+  anchor.addEventListener('click', function (e) {
     const targetId = this.getAttribute('href').substring(1);
     if (targetId) {
       e.preventDefault();
-      const target = document.getElementById(targetId);
-      if (target) target.scrollIntoView({ behavior: 'smooth' });
+      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth' });
     }
   });
 });
 document.getElementById('hero-btn')?.addEventListener('click', () => {
-  document.getElementById('projects').scrollIntoView({ behavior: 'smooth' });
+  document.getElementById('projects')?.scrollIntoView({ behavior: 'smooth' });
 });
 
-// ========== DARK MODE (Day 16: 'D' key) ==========
+// ========== DARK MODE ==========
 const toggleBtn = document.getElementById('theme-toggle');
 const body = document.body;
 const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
@@ -53,21 +53,27 @@ if (savedTheme === 'light') {
   body.classList.remove('light-mode');
   toggleBtn.textContent = '🌙';
 }
-toggleBtn.addEventListener('click', () => {
+
+function applyThemeToggle() {
   body.classList.toggle('light-mode');
   const isLight = body.classList.contains('light-mode');
   localStorage.setItem('theme', isLight ? 'light' : 'dark');
   toggleBtn.textContent = isLight ? '☀️' : '🌙';
-});
+  // Refresh circular skill ring colors
+  document.querySelectorAll('.circular-progress').forEach(c => {
+    const val = parseInt(c.querySelector('.skill-percent')?.textContent, 10) || 0;
+    const deg = (val / 100) * 360;
+    c.style.background = `conic-gradient(#e94560 ${deg}deg, ${isLight ? '#ddd' : '#333'} ${deg}deg)`;
+  });
+}
+toggleBtn?.addEventListener('click', applyThemeToggle);
 
 // ========== TYPING ANIMATION ==========
 const typingText = document.querySelector('.typing-text');
 const phrases = ["I build websites.", "I love coding.", "I learn every day.", "Welcome to my portfolio!"];
-let phraseIdx = 0,
-  charIdx = 0,
-  deleting = false;
-
+let phraseIdx = 0, charIdx = 0, deleting = false;
 function typeEffect() {
+  if (!typingText) return;
   const current = phrases[phraseIdx];
   if (deleting) {
     typingText.textContent = current.substring(0, charIdx - 1);
@@ -95,7 +101,7 @@ const statObserver = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
       const target = entry.target;
-      const targetNumber = parseInt(target.dataset.target);
+      const targetNumber = parseInt(target.dataset.target, 10) || 0;
       let current = 0;
       const increment = targetNumber / 50;
       const interval = setInterval(() => {
@@ -118,26 +124,18 @@ const circles = document.querySelectorAll('.circular-progress');
 const circObs = new IntersectionObserver((entries) => {
   entries.forEach(entry => {
     if (entry.isIntersecting) {
-      const progress = entry.target.dataset.progress;
+      const targetPercent = parseInt(entry.target.dataset.progress, 10) || 0;
       const percentSpan = entry.target.querySelector('.skill-percent');
       let currentPercent = 0;
-      const targetPercent = parseInt(progress);
       const increment = targetPercent / 50;
       const interval = setInterval(() => {
-        if (currentPercent < targetPercent) {
-          currentPercent += increment;
-          const val = Math.min(Math.floor(currentPercent), targetPercent);
-          percentSpan.textContent = val + '%';
-          const deg = (val / 100) * 360;
-          entry.target.style.background =
-            `conic-gradient(#e94560 ${deg}deg, ${body.classList.contains('light-mode') ? '#ddd' : '#333'} ${deg}deg)`;
-        } else {
-          percentSpan.textContent = targetPercent + '%';
-          const deg = (targetPercent / 100) * 360;
-          entry.target.style.background =
-            `conic-gradient(#e94560 ${deg}deg, ${body.classList.contains('light-mode') ? '#ddd' : '#333'} ${deg}deg)`;
-          clearInterval(interval);
-        }
+        currentPercent += increment;
+        const val = Math.min(Math.floor(currentPercent), targetPercent);
+        percentSpan.textContent = val + '%';
+        const deg = (val / 100) * 360;
+        entry.target.style.background =
+          `conic-gradient(#e94560 ${deg}deg, ${body.classList.contains('light-mode') ? '#ddd' : '#333'} ${deg}deg)`;
+        if (val >= targetPercent) clearInterval(interval);
       }, 20);
       circObs.unobserve(entry.target);
     }
@@ -146,16 +144,14 @@ const circObs = new IntersectionObserver((entries) => {
 circles.forEach(c => circObs.observe(c));
 
 // ========== GITHUB PROJECTS ==========
-const githubUsername = 'sanketshirke67-bot'; // CHANGE TO YOUR USERNAME
-let allRepos = [];
-let displayedCount = 6;
-let currentFilter = 'all';
-let currentSearch = '';
+const githubUsername = 'sanketshirke67-bot';
+let allRepos = [], displayedCount = 6, currentFilter = 'all', currentSearch = '';
 const projectsContainer = document.getElementById('github-projects');
 const loadMoreBtn = document.getElementById('load-more-btn');
 const searchInput = document.getElementById('project-search');
 
 async function fetchGitHubRepos() {
+  if (!projectsContainer) return;
   projectsContainer.innerHTML = '';
   for (let i = 0; i < 6; i++) {
     const sk = document.createElement('div');
@@ -164,14 +160,11 @@ async function fetchGitHubRepos() {
   }
   try {
     const res = await fetch(`https://api.github.com/users/${githubUsername}/repos?sort=updated&per_page=100`);
-    if (!res.ok) throw new Error();
+    if (!res.ok) throw new Error('GitHub fetch failed');
     allRepos = await res.json();
     displayedCount = 6;
-
-    // Day 39: Update heading with total project count
     const heading = document.getElementById('projects-heading');
     if (heading) heading.textContent = `My GitHub Projects (${allRepos.length})`;
-
     applyFiltersAndRender();
     const syncTime = new Date();
     localStorage.setItem('lastProjectsSync', syncTime.toISOString());
@@ -193,8 +186,12 @@ async function fetchGitHubRepos() {
 function filterRepos() {
   let filtered = allRepos;
   if (currentFilter !== 'all') filtered = filtered.filter(r => r.language === currentFilter);
-  if (currentSearch) filtered = filtered.filter(r => r.name.toLowerCase().includes(currentSearch) ||
-    (r.description && r.description.toLowerCase().includes(currentSearch)));
+  if (currentSearch) {
+    const q = currentSearch.toLowerCase();
+    filtered = filtered.filter(r =>
+      r.name.toLowerCase().includes(q) ||
+      (r.description && r.description.toLowerCase().includes(q)));
+  }
   return filtered;
 }
 
@@ -203,7 +200,7 @@ function renderProjects() {
   const toDisplay = filtered.slice(0, displayedCount);
   if (toDisplay.length === 0) {
     projectsContainer.innerHTML = '<div class="loader">No projects match</div>';
-    loadMoreBtn.style.display = 'none';
+    if (loadMoreBtn) loadMoreBtn.style.display = 'none';
     return;
   }
   projectsContainer.innerHTML = '';
@@ -212,51 +209,46 @@ function renderProjects() {
     card.classList.add('project-card');
     card.setAttribute('data-language', repo.language || 'Unknown');
     card.innerHTML =
-      `<i class="fab fa-github"></i><h3>${repo.name}</h3><p>${repo.description || 'No description'}</p><a href="${repo.html_url}" target="_blank">View on GitHub →</a>`;
+      `<i class="fab fa-github"></i><h3>${repo.name}</h3><p>${repo.description || 'No description'}</p><a href="${repo.html_url}" target="_blank" rel="noopener">View on GitHub →</a>`;
 
-    // Day 26: Language badge
     const badge = document.createElement('span');
     badge.className = 'lang-badge';
     badge.textContent = repo.language || 'Unknown';
     card.querySelector('h3').appendChild(badge);
 
-    // Day 29: Last commit date
     const commitDiv = document.createElement('div');
     commitDiv.className = 'last-commit-date';
     commitDiv.innerHTML = `<i class="far fa-calendar-alt"></i> ${new Date(repo.updated_at).toLocaleDateString()}`;
     card.appendChild(commitDiv);
 
-    // Day 15: Details toggle
     const detailsDiv = document.createElement('div');
     detailsDiv.className = 'project-details';
     detailsDiv.innerHTML =
       `⭐ ${repo.stargazers_count || 0} stars | 🍴 ${repo.forks_count || 0} forks<br>🕒 Updated: ${new Date(repo.updated_at).toLocaleString()}`;
-    const toggleBtn = document.createElement('button');
-    toggleBtn.textContent = '📋 Show details';
-    toggleBtn.className = 'toggle-details-btn';
-    toggleBtn.addEventListener('click', () => {
+    const toggleBtnEl = document.createElement('button');
+    toggleBtnEl.textContent = '📋 Show details';
+    toggleBtnEl.className = 'toggle-details-btn';
+    toggleBtnEl.addEventListener('click', () => {
       detailsDiv.classList.toggle('show');
-      toggleBtn.textContent = detailsDiv.classList.contains('show') ? '🔽 Hide details' : '📋 Show details';
+      toggleBtnEl.textContent = detailsDiv.classList.contains('show') ? '🔽 Hide details' : '📋 Show details';
     });
-    card.appendChild(toggleBtn);
+    card.appendChild(toggleBtnEl);
     card.appendChild(detailsDiv);
 
-    // Day 28: Double-click to open repo
     card.addEventListener('dblclick', () => {
-      window.open(repo.html_url, '_blank');
+      window.open(repo.html_url, '_blank', 'noopener');
       showToast(`🔗 Opening ${repo.name}...`, 'success');
     });
 
-    // Day 22: Click on repo name to copy
     const h3 = card.querySelector('h3');
     h3.style.cursor = 'pointer';
     h3.addEventListener('click', (e) => {
       e.stopPropagation();
-      navigator.clipboard.writeText(repo.name).then(() => showToast(`📋 Copied "${repo.name}"`, 'success'))
-        .catch(() => showToast('Failed', 'error'));
+      navigator.clipboard?.writeText(repo.name)
+        .then(() => showToast(`📋 Copied "${repo.name}"`, 'success'))
+        .catch(() => showToast('Failed to copy', 'error'));
     });
 
-    // Day 35: Random quote on hover
     const quotes = [
       "💻 Code is poetry.",
       "🐛 First solve the problem, then write the code.",
@@ -267,36 +259,27 @@ function renderProjects() {
       "🧠 The only way to learn a new programming language is by writing programs in it.",
       "🚀 Done is better than perfect.",
       "💡 Programming isn't about what you know; it's about what you can figure out.",
-      "🌟 Code is like humor. When you have to explain it, it’s bad."
+      "🌟 Code is like humor. When you have to explain it, it's bad."
     ];
-    let timeout;
+    let hoverTimeout;
     card.addEventListener('mouseenter', () => {
-      timeout = setTimeout(() => {
-        const randomQuote = quotes[Math.floor(Math.random() * quotes.length)];
-        showToast(randomQuote, 'info');
+      hoverTimeout = setTimeout(() => {
+        showToast(quotes[Math.floor(Math.random() * quotes.length)], 'info');
       }, 500);
     });
-    card.addEventListener('mouseleave', () => {
-      clearTimeout(timeout);
-    });
+    card.addEventListener('mouseleave', () => clearTimeout(hoverTimeout));
 
     projectsContainer.appendChild(card);
   });
-  loadMoreBtn.style.display = filtered.length > displayedCount ? 'inline-block' : 'none';
+  if (loadMoreBtn) loadMoreBtn.style.display = filtered.length > displayedCount ? 'inline-block' : 'none';
 }
 
-function applyFiltersAndRender() {
-  displayedCount = 6;
-  renderProjects();
-}
-
+function applyFiltersAndRender() { displayedCount = 6; renderProjects(); }
 function loadMore() {
   const filtered = filterRepos();
-  if (displayedCount < filtered.length) {
-    displayedCount += 6;
-    renderProjects();
-  }
+  if (displayedCount < filtered.length) { displayedCount += 6; renderProjects(); }
 }
+
 document.querySelectorAll('.filter-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
@@ -312,85 +295,79 @@ searchInput?.addEventListener('input', e => {
 loadMoreBtn?.addEventListener('click', loadMore);
 fetchGitHubRepos();
 
-// ========== RANDOM PROJECT (Day 19: button & 'R' key) ==========
-const randomBtn = document.getElementById('random-project-btn');
-
+// ========== RANDOM PROJECT ==========
 function openRandomProject() {
   if (!allRepos.length) { showToast('Projects not loaded yet', 'error'); return; }
   const rand = allRepos[Math.floor(Math.random() * allRepos.length)];
-  window.open(rand.html_url, '_blank');
+  window.open(rand.html_url, '_blank', 'noopener');
   showToast(`🎲 Opening random: ${rand.name}`, 'success');
 }
-randomBtn?.addEventListener('click', openRandomProject);
+document.getElementById('random-project-btn')?.addEventListener('click', openRandomProject);
 
 // ========== GITHUB ACTIVITY ==========
 const repoInput = document.getElementById('repo-input');
 const refreshBtn = document.getElementById('refresh-activity');
-const prOpenSpan = document.getElementById('pr-open'),
-  prClosedSpan = document.getElementById('pr-closed'),
-  prProgress = document.getElementById('pr-progress');
-const issuesOpenSpan = document.getElementById('issues-open'),
-  issuesClosedSpan = document.getElementById('issues-closed'),
-  issuesProgress = document.getElementById('issues-progress');
-const revReviewed = document.getElementById('review-reviewed'),
-  revPending = document.getElementById('review-pending'),
-  revProgress = document.getElementById('review-progress');
-const demoPRs = { open: 3, closed: 7 },
-  demoIssues = { open: 2, closed: 5 },
-  demoReviews = { reviewed: 2, pending: 1 };
+const demoPRs = { open: 3, closed: 7 };
+const demoIssues = { open: 2, closed: 5 };
+const demoReviews = { reviewed: 2, pending: 1 };
 
 async function fetchGitHubActivity() {
-  const repo = repoInput.value.trim();
+  const repo = repoInput?.value.trim();
   if (!repo) return showToast('Enter owner/repo', 'error');
-  prOpenSpan.textContent = '...';
-  prClosedSpan.textContent = '...';
-  issuesOpenSpan.textContent = '...';
-  issuesClosedSpan.textContent = '...';
-  revReviewed.textContent = '...';
-  revPending.textContent = '...';
+  const prOpenSpan = document.getElementById('pr-open');
+  const prClosedSpan = document.getElementById('pr-closed');
+  const prProgress = document.getElementById('pr-progress');
+  const issuesOpenSpan = document.getElementById('issues-open');
+  const issuesClosedSpan = document.getElementById('issues-closed');
+  const issuesProgress = document.getElementById('issues-progress');
+  const revReviewed = document.getElementById('review-reviewed');
+  const revPending = document.getElementById('review-pending');
+  const revProgress = document.getElementById('review-progress');
+  [prOpenSpan, prClosedSpan, issuesOpenSpan, issuesClosedSpan, revReviewed, revPending]
+    .forEach(el => { if (el) el.textContent = '...'; });
   try {
-    const prs = await (await fetch(`https://api.github.com/repos/${repo}/pulls?state=all&per_page=100`)).json();
-    const issuesData = await (await fetch(`https://api.github.com/repos/${repo}/issues?state=all&per_page=100`)).json();
-    const issues = issuesData.filter(i => !i.pull_request);
-    let openPRs = prs.filter(p => p.state === 'open'),
-      closedPRs = prs.filter(p => p.state === 'closed');
-    let openIssues = issues.filter(i => i.state === 'open'),
-      closedIssues = issues.filter(i => i.state === 'closed');
-    const hasRealPRs = openPRs.length + closedPRs.length > 0,
-      hasRealIssues = openIssues.length + closedIssues.length > 0;
-    if (!hasRealPRs) { openPRs = demoPRs.open;
-      closedPRs = demoPRs.closed; }
-    if (!hasRealIssues) { openIssues = demoIssues.open;
-      closedIssues = demoIssues.closed; }
-    prOpenSpan.textContent = typeof openPRs === 'number' ? openPRs : openPRs.length;
-    prClosedSpan.textContent = typeof closedPRs === 'number' ? closedPRs : closedPRs.length;
-    const prTotal = (typeof openPRs === 'number' ? openPRs : openPRs.length) + (typeof closedPRs === 'number' ? closedPRs :
-      closedPRs.length);
-    prProgress.style.width = prTotal === 0 ? 0 : ((typeof closedPRs === 'number' ? closedPRs : closedPRs.length) / prTotal *
-      100) + '%';
-    issuesOpenSpan.textContent = typeof openIssues === 'number' ? openIssues : openIssues.length;
-    issuesClosedSpan.textContent = typeof closedIssues === 'number' ? closedIssues : closedIssues.length;
-    const issuesTotal = (typeof openIssues === 'number' ? openIssues : openIssues.length) + (typeof closedIssues === 'number' ?
-      closedIssues : closedIssues.length);
-    issuesProgress.style.width = issuesTotal === 0 ? 0 : ((typeof closedIssues === 'number' ? closedIssues : closedIssues
-      .length) / issuesTotal * 100) + '%';
-    let reviewed = 0,
-      pending = 0;
-    if (hasRealPRs && openPRs.length > 0) {
-      const reviewPromises = openPRs.slice(0, 30).map(async pr => {
-        try {
-          const revs = await (await fetch(pr.url + '/reviews')).json();
-          return revs.length > 0 ? 1 : 0;
-        } catch (e) { return 0; }
-      });
-      const results = await Promise.all(reviewPromises);
-      reviewed = results.reduce((a, b) => a + b, 0);
-      pending = openPRs.length - reviewed;
-    } else if (!hasRealPRs && openPRs > 0) { reviewed = demoReviews.reviewed;
-      pending = demoReviews.pending; }
+    const prsRaw = await fetch(`https://api.github.com/repos/${repo}/pulls?state=all&per_page=100`);
+    const issuesRaw = await fetch(`https://api.github.com/repos/${repo}/issues?state=all&per_page=100`);
+    const prs = await prsRaw.json();
+    const issuesData = await issuesRaw.json();
+    const issues = Array.isArray(issuesData) ? issuesData.filter(i => !i.pull_request) : [];
+    let openPRs = Array.isArray(prs) ? prs.filter(p => p.state === 'open').length : 0;
+    let closedPRs = Array.isArray(prs) ? prs.filter(p => p.state === 'closed').length : 0;
+    let openIssues = issues.filter(i => i.state === 'open').length;
+    let closedIssues = issues.filter(i => i.state === 'closed').length;
+    const hasRealPRs = openPRs + closedPRs > 0;
+    const hasRealIssues = openIssues + closedIssues > 0;
+    if (!hasRealPRs) { openPRs = demoPRs.open; closedPRs = demoPRs.closed; }
+    if (!hasRealIssues) { openIssues = demoIssues.open; closedIssues = demoIssues.closed; }
+    prOpenSpan.textContent = openPRs;
+    prClosedSpan.textContent = closedPRs;
+    const prTotal = openPRs + closedPRs;
+    prProgress.style.width = prTotal === 0 ? '0%' : ((closedPRs / prTotal) * 100) + '%';
+    issuesOpenSpan.textContent = openIssues;
+    issuesClosedSpan.textContent = closedIssues;
+    const issuesTotal = openIssues + closedIssues;
+    issuesProgress.style.width = issuesTotal === 0 ? '0%' : ((closedIssues / issuesTotal) * 100) + '%';
+    let reviewed = 0, pending = 0;
+    if (hasRealPRs) {
+      const openPRList = prs.filter(p => p.state === 'open').slice(0, 30);
+      if (openPRList.length > 0) {
+        const reviewPromises = openPRList.map(async pr => {
+          try {
+            const revs = await (await fetch(pr.url + '/reviews')).json();
+            return Array.isArray(revs) && revs.length > 0 ? 1 : 0;
+          } catch (err) { return 0; }
+        });
+        const results = await Promise.all(reviewPromises);
+        reviewed = results.reduce((a, b) => a + b, 0);
+        pending = openPRList.length - reviewed;
+      }
+    } else {
+      reviewed = demoReviews.reviewed;
+      pending = demoReviews.pending;
+    }
     revReviewed.textContent = reviewed;
     revPending.textContent = pending;
-    revProgress.style.width = (reviewed + pending) === 0 ? 0 : (reviewed / (reviewed + pending) * 100) + '%';
+    revProgress.style.width = (reviewed + pending) === 0 ? '0%' : (reviewed / (reviewed + pending) * 100) + '%';
   } catch (e) {
     showToast('Error loading activity, using demo', 'error');
   }
@@ -401,70 +378,59 @@ fetchGitHubActivity();
 // ========== TESTIMONIALS CAROUSEL ==========
 const slides = document.querySelectorAll('.testimonial-card');
 const slideContainer = document.querySelector('.carousel-slide');
-const prev = document.querySelector('.carousel-prev'),
-  next = document.querySelector('.carousel-next');
-let carIndex = 0,
-  carInterval;
+const prevBtn = document.querySelector('.carousel-prev');
+const nextBtn = document.querySelector('.carousel-next');
+let carIndex = 0, carInterval;
 
-function updateCarousel() { if (slideContainer && slides[0]) slideContainer.style.transform =
-    `translateX(-${carIndex * slides[0].clientWidth}px)`; }
-
-function updateDots() { document.querySelectorAll('.dot').forEach((d, i) => { if (i === carIndex) d.classList.add('active');
-    else d.classList.remove('active'); }); }
-
+function updateCarousel() {
+  if (slideContainer && slides[0]) {
+    slideContainer.style.transform = `translateX(-${carIndex * slides[0].clientWidth}px)`;
+  }
+}
+function updateDots() {
+  document.querySelectorAll('.dot').forEach((d, i) => d.classList.toggle('active', i === carIndex));
+}
 function createDots() {
   const dotsDiv = document.querySelector('.carousel-dots');
+  if (!dotsDiv) return;
   dotsDiv.innerHTML = '';
   slides.forEach((_, i) => {
     const dot = document.createElement('span');
     dot.classList.add('dot');
     if (i === carIndex) dot.classList.add('active');
-    dot.addEventListener('click', () => { clearInterval(carInterval);
+    dot.addEventListener('click', () => {
+      clearInterval(carInterval);
       carIndex = i;
       updateCarousel();
       updateDots();
-      startAutoSlide(); });
+      startAutoSlide();
+    });
     dotsDiv.appendChild(dot);
   });
 }
-
-function nextSlide() { carIndex = (carIndex + 1) % slides.length;
-  updateCarousel();
-  updateDots(); }
-
-function prevSlide() { carIndex = (carIndex - 1 + slides.length) % slides.length;
-  updateCarousel();
-  updateDots(); }
-
+function nextSlide() { carIndex = (carIndex + 1) % slides.length; updateCarousel(); updateDots(); }
+function prevSlide() { carIndex = (carIndex - 1 + slides.length) % slides.length; updateCarousel(); updateDots(); }
 function startAutoSlide() { carInterval = setInterval(nextSlide, 5000); }
-prev?.addEventListener('click', () => { clearInterval(carInterval);
-  prevSlide();
-  startAutoSlide(); });
-next?.addEventListener('click', () => { clearInterval(carInterval);
-  nextSlide();
-  startAutoSlide(); });
+prevBtn?.addEventListener('click', () => { clearInterval(carInterval); prevSlide(); startAutoSlide(); });
+nextBtn?.addEventListener('click', () => { clearInterval(carInterval); nextSlide(); startAutoSlide(); });
 window.addEventListener('resize', updateCarousel);
-if (slides.length) { createDots();
-  updateCarousel();
-  startAutoSlide(); }
+if (slides.length) { createDots(); updateCarousel(); startAutoSlide(); }
 
 // ========== STREAK CALENDAR ==========
 const STORAGE_KEY = 'workStreakData';
-
-function getStreakData() { const stored = localStorage.getItem(STORAGE_KEY); return stored ? JSON.parse(stored) : { dates: [],
-    lastUpdated: null }; }
-
+function getStreakData() {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  return stored ? JSON.parse(stored) : { dates: [], lastUpdated: null };
+}
 function saveStreakData(data) { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
 
 function calculateStreak(dates) {
   if (!dates.length) return 0;
   const sorted = [...dates].sort();
   let streak = 0;
-  let today = new Date();
-  today.setHours(0, 0, 0, 0);
+  const today = new Date(); today.setHours(0, 0, 0, 0);
   for (let i = sorted.length - 1; i >= 0; i--) {
-    const d = new Date(sorted[i]);
-    d.setHours(0, 0, 0, 0);
+    const d = new Date(sorted[i]); d.setHours(0, 0, 0, 0);
     const diff = (today - d) / 86400000;
     if (diff === streak) streak++;
     else break;
@@ -475,10 +441,9 @@ function calculateStreak(dates) {
 function renderCalendar() {
   const data = getStreakData();
   const today = new Date();
-  const y = today.getFullYear(),
-    m = today.getMonth();
-  const firstDay = new Date(y, m, 1).getDay(),
-    daysInMonth = new Date(y, m + 1, 0).getDate();
+  const y = today.getFullYear(), m = today.getMonth();
+  const firstDay = new Date(y, m, 1).getDay();
+  const daysInMonth = new Date(y, m + 1, 0).getDate();
   const calDiv = document.getElementById('calendar');
   if (!calDiv) return;
   calDiv.innerHTML = '';
@@ -488,6 +453,7 @@ function renderCalendar() {
     l.style.textAlign = 'center';
     l.style.fontWeight = 'bold';
     l.style.color = '#e94560';
+    l.style.fontSize = '0.75rem';
     calDiv.appendChild(l);
   });
   for (let i = 0; i < firstDay; i++) calDiv.appendChild(document.createElement('div'));
@@ -508,11 +474,11 @@ function renderCalendar() {
 
 function markToday() {
   const today = new Date();
-  const todayStr =
-    `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
   const data = getStreakData();
   if (!data.dates.includes(todayStr)) {
     data.dates.push(todayStr);
+    data.lastUpdated = new Date().toISOString();
     saveStreakData(data);
     renderCalendar();
     showToast('🔥 Day marked! Streak updated.', 'success');
@@ -522,7 +488,6 @@ function markToday() {
 }
 document.getElementById('mark-today-btn')?.addEventListener('click', markToday);
 
-// Day 30: Export streak data
 document.getElementById('export-streak-btn')?.addEventListener('click', () => {
   const data = getStreakData();
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
@@ -534,9 +499,17 @@ document.getElementById('export-streak-btn')?.addEventListener('click', () => {
   URL.revokeObjectURL(url);
   showToast('Exported streak data', 'success');
 });
+
+document.getElementById('reset-streak-btn')?.addEventListener('click', () => {
+  if (confirm('⚠️ Are you sure you want to reset your entire streak data? This cannot be undone.')) {
+    localStorage.removeItem(STORAGE_KEY);
+    renderCalendar();
+    showToast('🗑️ Streak data has been reset.', 'success');
+  }
+});
 renderCalendar();
 
-// ========== READING TIME (Day 21) ==========
+// ========== READING TIME ==========
 function addReadingTimes() {
   document.querySelectorAll('.blog-card').forEach(card => {
     const p = card.querySelector('p:not(.blog-date):not(.reading-time)');
@@ -550,112 +523,112 @@ function addReadingTimes() {
 }
 addReadingTimes();
 
-// ========== VISIT MESSAGE & COUNTER (Day 14) ==========
+// ========== VISIT MESSAGE ==========
 (function updateVisitMessage() {
   const span = document.getElementById('visit-message');
-  if (span) {
-    let c = localStorage.getItem('portfolioVisitCount');
-    if (c === null) {
-      c = 1;
-      span.textContent = '✨ Welcome! Thanks for visiting. ✨';
-    } else {
-      c = parseInt(c) + 1;
-      span.textContent = `👋 Welcome back! You've visited ${c} time${c !== 1 ? 's' : ''}.`;
-    }
-    localStorage.setItem('portfolioVisitCount', c);
+  if (!span) return;
+  let c = localStorage.getItem('portfolioVisitCount');
+  if (c === null) {
+    c = 1;
+    span.textContent = '✨ Welcome! Thanks for visiting. ✨';
+  } else {
+    c = parseInt(c, 10) + 1;
+    span.textContent = `👋 Welcome back! You've visited ${c} time${c !== 1 ? 's' : ''}.`;
   }
+  localStorage.setItem('portfolioVisitCount', c);
 })();
 
+// ========== VISITOR COUNT (counterapi.dev + localStorage fallback) ==========
 async function updateVisitorCount() {
   const vSpan = document.getElementById('visitor-count');
+  if (!vSpan) return;
+  let count = null;
   try {
-    const res = await fetch('https://api.countapi.xyz/hit/sanket_portfolio_final/visitors');
-    const data = await res.json();
-    if (vSpan) vSpan.textContent = data.value;
-  } catch (e) {
-    if (vSpan) vSpan.textContent = '?';
+    const res = await fetch('https://api.counterapi.dev/v1/sanket-portfolio/visitors/up');
+    if (res.ok) {
+      const data = await res.json();
+      count = data.count ?? data.value ?? null;
+    }
+  } catch (e) { /* fall through */ }
+  if (count === null) {
+    count = parseInt(localStorage.getItem('portfolioVisitCount_local') || '0', 10) + 1;
+    localStorage.setItem('portfolioVisitCount_local', count);
   }
+  vSpan.textContent = count;
+  const oldStatus = vSpan.parentElement.querySelector('.visitor-status');
+  if (oldStatus) oldStatus.remove();
+  const statusSpan = document.createElement('span');
+  statusSpan.className = 'visitor-status';
+  if (count < 100) statusSpan.classList.add('green');
+  else if (count < 500) statusSpan.classList.add('yellow');
+  else statusSpan.classList.add('red');
+  vSpan.parentElement.appendChild(statusSpan);
 }
 updateVisitorCount();
 
-// ========== COPY EMAIL & COPY LINK (Days 12 & 18) ==========
+// ========== COPY EMAIL & LINK ==========
 document.getElementById('copy-email-btn')?.addEventListener('click', () => {
-  navigator.clipboard.writeText('sanketshirke67@gmail.com').then(() => showToast('📧 Email copied!', 'success'))
-    .catch(() => showToast('Failed', 'error'));
+  navigator.clipboard?.writeText('sanketshirke67@gmail.com')
+    .then(() => showToast('📧 Email copied!', 'success'))
+    .catch(() => showToast('Failed to copy', 'error'));
 });
 document.getElementById('copy-link-btn')?.addEventListener('click', () => {
-  navigator.clipboard.writeText(window.location.href).then(() => showToast('🔗 Link copied!', 'success'))
-    .catch(() => showToast('Failed', 'error'));
+  navigator.clipboard?.writeText(window.location.href)
+    .then(() => showToast('🔗 Link copied!', 'success'))
+    .catch(() => showToast('Failed to copy', 'error'));
 });
 
-// ========== SHARE ON TWITTER (Day 51) ==========
-const shareTwitterBtn = document.getElementById('share-twitter-btn');
-if (shareTwitterBtn) {
-  shareTwitterBtn.addEventListener('click', () => {
-    const url = encodeURIComponent(window.location.href);
-    const text = encodeURIComponent('Check out my portfolio built over 50 days of learning! 🚀');
-    const twitterUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
-    window.open(twitterUrl, '_blank', 'width=600,height=400');
-  });
-}
+// ========== SHARE BUTTONS ==========
+document.getElementById('share-twitter-btn')?.addEventListener('click', () => {
+  const url = encodeURIComponent(window.location.href);
+  const text = encodeURIComponent('Check out my portfolio built over 50 days of learning! 🚀');
+  window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, '_blank', 'width=600,height=400');
+});
+document.getElementById('share-linkedin-btn')?.addEventListener('click', () => {
+  const url = encodeURIComponent(window.location.href);
+  window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${url}`, '_blank', 'width=600,height=400');
+});
 
-// ========== BACK TO TOP (Day 27: smooth animation) ==========
+// ========== BACK TO TOP + PROGRESS RING + BARS ==========
 const backBtn = document.getElementById('back-to-top');
-window.addEventListener('scroll', () => { backBtn.style.display = window.scrollY > 300 ? 'flex' : 'none'; });
 const progressCircle = document.querySelector('.progress-ring-circle');
-const radiusVal = 26,
-  circum = 2 * Math.PI * radiusVal;
-progressCircle.style.strokeDasharray = `${circum}`;
+const radiusVal = 26;
+const circum = 2 * Math.PI * radiusVal;
+if (progressCircle) progressCircle.style.strokeDasharray = `${circum}`;
 
 function setProgress(percent) {
-  const offset = circum - (percent / 100) * circum;
-  progressCircle.style.strokeDashoffset = offset;
-  document.querySelector('.scroll-percent').textContent = `${Math.floor(percent)}%`;
+  if (progressCircle) progressCircle.style.strokeDashoffset = circum - (percent / 100) * circum;
+  const sp = document.querySelector('.scroll-percent');
+  if (sp) sp.textContent = `${Math.floor(percent)}%`;
 }
-window.addEventListener('scroll', () => {
-  const docH = document.documentElement.scrollHeight - window.innerHeight;
-  const p = (window.scrollY / docH) * 100;
-  setProgress(p);
-});
-backBtn?.addEventListener('click', () => {
-  const start = window.scrollY,
-    duration = 500,
-    startTime = performance.now();
 
-  function animate(now) {
-    const elapsed = now - startTime;
-    const prog = Math.min(elapsed / duration, 1);
-    const ease = 1 - Math.pow(1 - prog, 3);
-    window.scrollTo(0, start * (1 - ease));
-    const docH = document.documentElement.scrollHeight - window.innerHeight;
-    setProgress((window.scrollY / docH) * 100);
-    if (prog < 1) requestAnimationFrame(animate);
-    else setProgress(0);
-  }
-  requestAnimationFrame(animate);
+function onScrollUpdate() {
+  if (backBtn) backBtn.style.display = window.scrollY > 300 ? 'flex' : 'none';
+  const docH = document.documentElement.scrollHeight - window.innerHeight;
+  const percent = docH > 0 ? (window.scrollY / docH) * 100 : 0;
+  setProgress(percent);
+  const rpBar = document.getElementById('reading-progress-bar');
+  if (rpBar) rpBar.style.width = `${percent}%`;
+  const npBar = document.getElementById('nav-progress-bar');
+  if (npBar) npBar.style.width = `${percent}%`;
+  const npText = document.getElementById('nav-progress-text');
+  if (npText) npText.textContent = `${Math.floor(percent)}%`;
+}
+window.addEventListener('scroll', onScrollUpdate);
+window.addEventListener('load', onScrollUpdate);
+onScrollUpdate();
+
+backBtn?.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 document.querySelector('.scroll-progress')?.addEventListener('click', () => {
   window.scrollTo({ top: 0, behavior: 'smooth' });
 });
-
-// ========== NAVBAR SCROLL PROGRESS (Day 41) ==========
-const navProgress = document.getElementById('nav-progress-bar');
-const navProgressText = document.getElementById('nav-progress-text');
-const navProgressContainer = document.querySelector('.nav-progress-container');
-window.addEventListener('scroll', () => {
-  const scrollTop = window.scrollY;
-  const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-  const percent = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
-  if (navProgress) navProgress.style.width = `${percent}%`;
-  if (navProgressText) navProgressText.textContent = `${Math.floor(percent)}%`;
+document.querySelector('.nav-progress-container')?.addEventListener('click', () => {
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
-if (navProgressContainer) {
-  navProgressContainer.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  });
-}
 
-// ========== ACTIVE NAV LINK (Day 40) ==========
+// ========== ACTIVE NAV LINK ==========
 const sections = document.querySelectorAll('section[id]');
 const navLinkElements = document.querySelectorAll('.nav-links a');
 const navObserver = new IntersectionObserver((entries) => {
@@ -663,27 +636,21 @@ const navObserver = new IntersectionObserver((entries) => {
     if (entry.isIntersecting) {
       const id = entry.target.id;
       navLinkElements.forEach(link => {
-        link.classList.remove('active');
-        if (link.getAttribute('href') === `#${id}`) {
-          link.classList.add('active');
-        }
+        link.classList.toggle('active', link.getAttribute('href') === `#${id}`);
       });
     }
   });
-}, { threshold: 0.4 });
+}, { rootMargin: '-45% 0px -45% 0px', threshold: 0 });
 sections.forEach(section => navObserver.observe(section));
 
-// ========== PARTICLE BACKGROUND ==========
+// ========== PARTICLES ==========
 const canvas = document.getElementById('particle-canvas');
 if (canvas) {
   const ctx = canvas.getContext('2d');
   let particles = [];
-
-  function resizeCanvas() { canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight; }
+  function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
   window.addEventListener('resize', resizeCanvas);
   resizeCanvas();
-
   class Particle {
     constructor() {
       this.x = Math.random() * canvas.width;
@@ -694,130 +661,114 @@ if (canvas) {
       this.color = `rgba(233, 69, 96, ${Math.random() * 0.5 + 0.2})`;
     }
     update() {
-      this.x += this.speedX;
-      this.y += this.speedY;
+      this.x += this.speedX; this.y += this.speedY;
       if (this.x < 0) this.x = canvas.width;
       if (this.x > canvas.width) this.x = 0;
       if (this.y < 0) this.y = canvas.height;
       if (this.y > canvas.height) this.y = 0;
     }
-    draw() { ctx.beginPath();
+    draw() {
+      ctx.beginPath();
       ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
       ctx.fillStyle = this.color;
-      ctx.fill(); }
+      ctx.fill();
+    }
   }
-
   function initParticles() { particles = []; for (let i = 0; i < 100; i++) particles.push(new Particle()); }
-
-  function animateParticles() { ctx.clearRect(0, 0, canvas.width, canvas.height);
-    particles.forEach(p => { p.update();
-      p.draw(); });
-    requestAnimationFrame(animateParticles); }
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animateParticles);
+  }
   initParticles();
   animateParticles();
 }
 
 // ========== CUSTOM CURSOR ==========
-const cursor = document.querySelector('.cursor'),
-  cursorFollower = document.querySelector('.cursor-follower');
-document.addEventListener('mousemove', e => {
-  cursor.style.left = e.clientX + 'px';
-  cursor.style.top = e.clientY + 'px';
-  cursorFollower.style.left = e.clientX + 'px';
-  cursorFollower.style.top = e.clientY + 'px';
-});
-document.addEventListener('mouseleave', () => { cursor.style.display = 'none';
-  cursorFollower.style.display = 'none'; });
-document.addEventListener('mouseenter', () => { cursor.style.display = 'block';
-  cursorFollower.style.display = 'block'; });
-
-// ========== KEYBOARD SHORTCUTS (Days 16, 23, 24, 25, 43, 44, 45, 46, 47, 48, 49) ==========
-document.addEventListener('keydown', (e) => {
-  // Day 16: 'D' for dark mode
-  if (e.key === 'd' || e.key === 'D') {
-    e.preventDefault();
-    document.getElementById('theme-toggle').click();
-    showToast('🌓 Dark mode toggled', 'success');
+const cursor = document.querySelector('.cursor');
+const cursorFollower = document.querySelector('.cursor-follower');
+const isTouchDevice = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+if (cursor && cursorFollower && !isTouchDevice) {
+  document.addEventListener('mousemove', e => {
+    cursor.style.left = e.clientX + 'px';
+    cursor.style.top = e.clientY + 'px';
+    cursorFollower.style.left = e.clientX + 'px';
+    cursorFollower.style.top = e.clientY + 'px';
+  });
+  document.addEventListener('mouseleave', () => {
+    cursor.style.display = 'none';
+    cursorFollower.style.display = 'none';
+  });
+  document.addEventListener('mouseenter', () => {
+    cursor.style.display = 'block';
+    cursorFollower.style.display = 'block';
+  });
+  const interactiveSel = 'a, button, .project-card, .skill-card, .blog-card, .testimonial-card, .calendar-day, .filter-btn, .stat-item';
+  function bindCursorHover(el) {
+    if (el.dataset.cursorBound) return;
+    el.dataset.cursorBound = '1';
+    el.addEventListener('mouseenter', () => cursorFollower.classList.add('hover'));
+    el.addEventListener('mouseleave', () => cursorFollower.classList.remove('hover'));
   }
-  // Day 23: '?' for help
+  document.querySelectorAll(interactiveSel).forEach(bindCursorHover);
+  const mo = new MutationObserver(() => {
+    document.querySelectorAll('.project-card').forEach(bindCursorHover);
+  });
+  if (projectsContainer) mo.observe(projectsContainer, { childList: true });
+}
+
+// ========== KEYBOARD SHORTCUTS (single handler) ==========
+document.addEventListener('keydown', (e) => {
+  const tag = document.activeElement?.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+
+  const k = e.key.toLowerCase();
+
+  if (k === 'd') {
+    e.preventDefault(); applyThemeToggle();
+    showToast('🌓 Dark mode toggled', 'success'); return;
+  }
   if (e.key === '?' || (e.shiftKey && e.key === '/')) {
     e.preventDefault();
-    showToast('⌨️ Shortcuts: D (dark mode), L (copy link), R (random project), T (scroll to top), S (skills), P (projects), C (contact), B (blog), G (GitHub activity), A (about), ? (help)', 'info');
+    showToast('⌨️ Shortcuts: D (dark mode), L (copy link), R (random project), F (focus search), T (top), H (home), A (about), S (skills), P (projects), C (contact), B (blog), G (GitHub activity), ? (this help)', 'info');
+    return;
   }
-  // Day 24: 'L' for copy link
-  if (e.key === 'l' || e.key === 'L') {
+  if (k === 'l') {
     e.preventDefault();
-    navigator.clipboard.writeText(window.location.href).then(() => showToast('🔗 Link copied!', 'success'))
-      .catch(() => showToast('Failed', 'error'));
+    navigator.clipboard?.writeText(window.location.href)
+      .then(() => showToast('🔗 Link copied!', 'success'))
+      .catch(() => showToast('Failed to copy', 'error'));
+    return;
   }
-  // Day 25: 'R' for random project
-  if (e.key === 'r' || e.key === 'R') {
+  if (k === 'r') { e.preventDefault(); openRandomProject(); return; }
+  if (k === 'f') {
     e.preventDefault();
-    openRandomProject();
+    document.getElementById('project-search')?.focus();
+    showToast('🔍 Search bar focused!', 'success'); return;
   }
-  // Day 43: 'T' for scroll to top
-  if (e.key === 't' || e.key === 'T') {
+  if (k === 't') {
     e.preventDefault();
     window.scrollTo({ top: 0, behavior: 'smooth' });
-    showToast('⬆️ Scrolled to top!', 'success');
+    showToast('⬆️ Scrolled to top!', 'success'); return;
   }
-  // Day 44: 'S' for scroll to Skills
-  if (e.key === 's' || e.key === 'S') {
+  const sectionKeys = {
+    h: { id: 'home', msg: '🏠 Back to Home!' },
+    a: { id: 'about', msg: '⬇️ Scrolling to About!' },
+    s: { id: 'skills', msg: '⬇️ Scrolling to Skills!' },
+    p: { id: 'projects', msg: '⬇️ Scrolling to Projects!' },
+    c: { id: 'contact', msg: '⬇️ Scrolling to Contact!' },
+    b: { id: 'blog', msg: '⬇️ Scrolling to Blog!' },
+    g: { id: 'github-activity', msg: '⬇️ Scrolling to GitHub Activity!' }
+  };
+  if (sectionKeys[k]) {
     e.preventDefault();
-    const skillsSection = document.getElementById('skills');
-    if (skillsSection) {
-      skillsSection.scrollIntoView({ behavior: 'smooth' });
-      showToast('⬇️ Scrolling to Skills!', 'success');
-    }
-  }
-  // Day 45: 'P' for scroll to Projects
-  if (e.key === 'p' || e.key === 'P') {
-    e.preventDefault();
-    const projectsSection = document.getElementById('projects');
-    if (projectsSection) {
-      projectsSection.scrollIntoView({ behavior: 'smooth' });
-      showToast('⬇️ Scrolling to Projects!', 'success');
-    }
-  }
-  // Day 46: 'C' for scroll to Contact
-  if (e.key === 'c' || e.key === 'C') {
-    e.preventDefault();
-    const contactSection = document.getElementById('contact');
-    if (contactSection) {
-      contactSection.scrollIntoView({ behavior: 'smooth' });
-      showToast('⬇️ Scrolling to Contact!', 'success');
-    }
-  }
-  // Day 47: 'B' for scroll to Blog
-  if (e.key === 'b' || e.key === 'B') {
-    e.preventDefault();
-    const blogSection = document.getElementById('blog');
-    if (blogSection) {
-      blogSection.scrollIntoView({ behavior: 'smooth' });
-      showToast('⬇️ Scrolling to Blog!', 'success');
-    }
-  }
-  // Day 48: 'G' for scroll to GitHub Activity
-  if (e.key === 'g' || e.key === 'G') {
-    e.preventDefault();
-    const activitySection = document.getElementById('github-activity');
-    if (activitySection) {
-      activitySection.scrollIntoView({ behavior: 'smooth' });
-      showToast('⬇️ Scrolling to GitHub Activity!', 'success');
-    }
-  }
-  // Day 49: 'A' for scroll to About
-  if (e.key === 'a' || e.key === 'A') {
-    e.preventDefault();
-    const aboutSection = document.getElementById('about');
-    if (aboutSection) {
-      aboutSection.scrollIntoView({ behavior: 'smooth' });
-      showToast('⬇️ Scrolling to About!', 'success');
-    }
+    document.getElementById(sectionKeys[k].id)?.scrollIntoView({ behavior: 'smooth' });
+    showToast(sectionKeys[k].msg, 'success');
+    return;
   }
 });
 
-// ========== RANDOM DEVELOPER TIP ON LOAD (Day 33) ==========
+// ========== RANDOM TIP ON LOAD ==========
 const tips = [
   '💡 Tip: Press "?" for shortcuts!',
   '🔥 Double-click a project card to open repo.',
@@ -827,22 +778,20 @@ const tips = [
   '📁 Export streak data with the button.',
   '🚀 "The best way to predict the future is to create it."',
   '📌 Press "T" to scroll to top instantly.',
-  '📌 Press "S" for Skills, "P" for Projects, "C" for Contact, "B" for Blog, "G" for Activity, "A" for About.'
+  '📌 Press "H" for Home, "F" to focus search.'
 ];
 setTimeout(() => {
-  const tip = tips[Math.floor(Math.random() * tips.length)];
-  showToast(tip, 'info');
+  showToast(tips[Math.floor(Math.random() * tips.length)], 'info');
 }, 1000);
 
-// ========== CONSOLE EASTER EGG (Day 50) ==========
-console.log('%c🎉 Happy 50 Days of Learning! 🎉', 'font-size: 24px; font-weight: bold; color: #e94560;');
-console.log('%cThis portfolio was built over 50 consecutive days – each day adding a small improvement.', 'font-size: 14px; color: #888;');
+// ========== CONSOLE EASTER EGG ==========
+console.log('%c🎉 Happy 50+ Days of Learning! 🎉', 'font-size: 24px; font-weight: bold; color: #e94560;');
+console.log('%cThis portfolio was built over many consecutive days – each day adding a small improvement.', 'font-size: 14px; color: #888;');
 console.log('%c🚀 Keep building, keep learning!', 'font-size: 16px; color: #e94560; font-weight: bold;');
-console.log('%c👨‍💻 If you\'re seeing this, you\'re a true developer!', 'font-size: 14px; color: #4caf50;');
+console.log("%c👨‍💻 If you're seeing this, you're a true developer!", 'font-size: 14px; color: #4caf50;');
 
-// ========== EASTER EGG: TRIPLE CLICK LOGO (Day 20) ==========
-let clickCount = 0,
-  clickTimer = null;
+// ========== LOGO EASTER EGG ==========
+let clickCount = 0, clickTimer = null;
 const logoDiv = document.querySelector('.logo');
 logoDiv?.addEventListener('click', () => {
   clickCount++;
@@ -856,18 +805,18 @@ logoDiv?.addEventListener('click', () => {
   }
 });
 
-// ========== DOUBLE-CLICK EMPTY SPACE TO SCROLL TO TOP (Day 34) ==========
+// ========== DOUBLE-CLICK EMPTY SPACE TO TOP ==========
 document.addEventListener('dblclick', (e) => {
   const target = e.target;
-  const ignoreTags = ['A', 'BUTTON', 'INPUT', 'TEXTAREA', 'I', 'SPAN', 'H3', 'H2'];
-  const isInteractive = ignoreTags.includes(target.tagName) || target.closest('.project-card') || target.closest(
-    '.streak-btn') || target.closest('.carousel-prev') || target.closest('.carousel-next');
-  if (!isInteractive) {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
+  const ignoreTags = ['A', 'BUTTON', 'INPUT', 'TEXTAREA', 'I', 'SPAN', 'H2', 'H3'];
+  const isInteractive = ignoreTags.includes(target.tagName) ||
+    target.closest('.project-card') || target.closest('.streak-btn') ||
+    target.closest('.carousel-prev') || target.closest('.carousel-next') ||
+    target.closest('.nav-links') || target.closest('nav');
+  if (!isInteractive) window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
-// ========== COPY SECTION LINK ON HEADING HOVER (Day 42) ==========
+// ========== SECTION LINK COPY ==========
 document.querySelectorAll('section h2').forEach(heading => {
   const icon = document.createElement('span');
   icon.className = 'section-link-icon';
@@ -876,21 +825,18 @@ document.querySelectorAll('section h2').forEach(heading => {
   heading.appendChild(icon);
   const section = heading.closest('section[id]');
   if (section) {
-    const sectionId = section.id;
     icon.addEventListener('click', (e) => {
       e.stopPropagation();
-      const url = `${window.location.origin}${window.location.pathname}#${sectionId}`;
-      navigator.clipboard.writeText(url).then(() => {
-        showToast(`📋 Copied link to "${heading.textContent.replace('🔗', '').trim()}"`, 'success');
-      }).catch(() => {
-        showToast('Failed to copy link', 'error');
-      });
+      const url = `${window.location.origin}${window.location.pathname}#${section.id}`;
+      navigator.clipboard?.writeText(url)
+        .then(() => showToast(`📋 Copied link to "${heading.textContent.replace('🔗', '').trim()}"`, 'success'))
+        .catch(() => showToast('Failed to copy link', 'error'));
     });
   }
 });
 
 // ========== SCROLL FADE ANIMATIONS ==========
-const fadeElements = document.querySelectorAll('section, .skill-card, .project-card, .timeline-item, .blog-card');
+const fadeElements = document.querySelectorAll('section, .skill-card, .timeline-item, .blog-card');
 fadeElements.forEach(el => el.classList.add('fade-in'));
 const fadeObserver = new IntersectionObserver(entries => {
   entries.forEach(entry => {
@@ -902,46 +848,46 @@ const fadeObserver = new IntersectionObserver(entries => {
 }, { threshold: 0.1 });
 fadeElements.forEach(el => fadeObserver.observe(el));
 
-// ========== TIME-BASED GREETING (Day 36) ==========
+// ========== GREETING / YEAR / LOAD TIME / LAST MODIFIED ==========
 function updateGreeting() {
   const greetingSpan = document.getElementById('greeting');
   if (!greetingSpan) return;
   const hour = new Date().getHours();
-  let greeting = '';
-  let emoji = '';
-  if (hour < 12) { greeting = 'Good morning';
-    emoji = '🌅'; } else if (hour < 18) { greeting = 'Good afternoon';
-    emoji = '☀️'; } else { greeting = 'Good evening';
-    emoji = '🌙'; }
+  let greeting, emoji;
+  if (hour < 12) { greeting = 'Good morning'; emoji = '🌅'; }
+  else if (hour < 18) { greeting = 'Good afternoon'; emoji = '☀️'; }
+  else { greeting = 'Good evening'; emoji = '🌙'; }
   greetingSpan.textContent = `${greeting}, visitor! ${emoji}`;
 }
 updateGreeting();
 
-// ========== DYNAMIC COPYRIGHT YEAR (Day 37) ==========
 const yearSpan = document.getElementById('current-year');
 if (yearSpan) yearSpan.textContent = new Date().getFullYear();
 
-// ========== PAGE LOAD TIME (Day 38) ==========
-const startTime = performance.now();
+const loadStart = performance.now();
 window.addEventListener('load', () => {
   const loadTimeSpan = document.getElementById('load-time');
   if (loadTimeSpan) {
-    const loadTime = ((performance.now() - startTime) / 1000).toFixed(2);
+    const loadTime = ((performance.now() - loadStart) / 1000).toFixed(2);
     loadTimeSpan.textContent = `⏱️ Page loaded in ${loadTime}s`;
   }
 });
 
-// ========== LOAD STORED LAST SYNC ==========
-const storedSync = localStorage.getItem('lastProjectsSync');
-if (storedSync && document.getElementById('last-synced')) {
-  const syncDate = new Date(storedSync);
-  document.getElementById('last-synced').textContent = `🔄 Last synced: ${syncDate.toLocaleString()}`;
+const lastModifiedSpan = document.getElementById('last-modified');
+if (lastModifiedSpan) {
+  const lm = new Date(document.lastModified);
+  lastModifiedSpan.textContent = `📅 Last modified: ${lm.toLocaleString()}`;
 }
 
-// ========== CONTACT FORM (EmailJS) ==========
+const storedSync = localStorage.getItem('lastProjectsSync');
+if (storedSync && document.getElementById('last-synced')) {
+  document.getElementById('last-synced').textContent = `🔄 Last synced: ${new Date(storedSync).toLocaleString()}`;
+}
+
+// ========== CONTACT FORM (mailto) ==========
 const contactForm = document.getElementById('contact-form');
 if (contactForm) {
-  contactForm.addEventListener('submit', async (e) => {
+  contactForm.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = document.getElementById('name').value.trim();
     const email = document.getElementById('email').value.trim();
@@ -950,83 +896,10 @@ if (contactForm) {
       showToast('Please fill in all fields.', 'error');
       return;
     }
-    showToast('EmailJS not configured – this would send!', 'info');
+    const subject = encodeURIComponent(`Portfolio Contact from ${name}`);
+    const bodyText = encodeURIComponent(`Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`);
+    window.location.href = `mailto:sanketshirke67@gmail.com?subject=${subject}&body=${bodyText}`;
+    showToast('📧 Opening your email client...', 'success');
+    contactForm.reset();
   });
-}
-// Day 52: Press 'F' to focus search bar
-if (e.key === 'f' || e.key === 'F') {
-  e.preventDefault();
-  const searchInput = document.getElementById('project-search');
-  if (searchInput) {
-    searchInput.focus();
-    showToast('🔍 Search bar focused!', 'success');
-  }
-}
-// Day 53: Share on LinkedIn button
-const shareLinkedinBtn = document.getElementById('share-linkedin-btn');
-if (shareLinkedinBtn) {
-  shareLinkedinBtn.addEventListener('click', () => {
-    const url = encodeURIComponent(window.location.href);
-    const linkedinUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${url}`;
-    window.open(linkedinUrl, '_blank', 'width=600,height=400');
-  });
-}
-// Day 55: Press 'H' to scroll to Home (Hero) section
-if (e.key === 'h' || e.key === 'H') {
-  e.preventDefault();
-  const homeSection = document.getElementById('home');
-  if (homeSection) {
-    homeSection.scrollIntoView({ behavior: 'smooth' });
-    showToast('🏠 Back to Home!', 'success');
-  }
-}
-// Day 56: Reset streak data with confirmation
-const resetStreakBtn = document.getElementById('reset-streak-btn');
-if (resetStreakBtn) {
-  resetStreakBtn.addEventListener('click', () => {
-    if (confirm('⚠️ Are you sure you want to reset your entire streak data? This cannot be undone.')) {
-      localStorage.removeItem(STORAGE_KEY);
-      renderCalendar();
-      showToast('🗑️ Streak data has been reset.', 'success');
-    }
-  });
-}
-// Day 57: Reading progress bar
-const readingProgressBar = document.getElementById('reading-progress-bar');
-if (readingProgressBar) {
-  window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
-    readingProgressBar.style.width = `${progress}%`;
-  });
-}
-// Day 58: Last modified timestamp
-const lastModifiedSpan = document.getElementById('last-modified');
-if (lastModifiedSpan) {
-  const lastModified = new Date(document.lastModified);
-  lastModifiedSpan.textContent = `📅 Last modified: ${lastModified.toLocaleString()}`;
-}
-async function updateVisitorCount() {
-  const vSpan = document.getElementById('visitor-count');
-  try {
-    const res = await fetch('https://api.countapi.xyz/hit/sanket_portfolio_final/visitors');
-    const data = await res.json();
-    const count = data.value;
-    if (vSpan) {
-      vSpan.textContent = count;
-      // Day 59: Visitor status indicator
-      const statusSpan = document.createElement('span');
-      statusSpan.className = 'visitor-status';
-      if (count < 100) statusSpan.classList.add('green');
-      else if (count < 500) statusSpan.classList.add('yellow');
-      else statusSpan.classList.add('red');
-      // Remove old status if exists
-      const oldStatus = vSpan.parentElement.querySelector('.visitor-status');
-      if (oldStatus) oldStatus.remove();
-      vSpan.parentElement.appendChild(statusSpan);
-    }
-  } catch (e) {
-    if (vSpan) vSpan.textContent = '?';
-  }
 }

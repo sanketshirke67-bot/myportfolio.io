@@ -12,9 +12,10 @@
   <!-- Custom Cursor -->
   <div class="cursor"></div>
   <div class="cursor-follower"></div>
+
   <!-- Reading progress bar -->
   <div class="reading-progress-container">
-  <div class="reading-progress-bar" id="reading-progress-bar"></div>
+    <div class="reading-progress-bar" id="reading-progress-bar"></div>
   </div>
 
   <header>
@@ -102,7 +103,7 @@
       <div class="container">
         <h2 id="projects-heading">My GitHub Projects</h2>
         <div class="projects-controls">
-          <input type="text" id="project-search" placeholder="Search projects..." class="search-input" />
+          <input type="text" id="project-search" placeholder="Search projects... (press F)" class="search-input" />
           <div class="filter-buttons">
             <button class="filter-btn active" data-filter="all">All</button>
             <button class="filter-btn" data-filter="JavaScript">JavaScript</button>
@@ -124,7 +125,7 @@
         <h2>GitHub Activity</h2>
         <div class="activity-controls">
           <div class="repo-selector">
-            <label>Repository (owner/repo):</label>
+            <label for="repo-input">Repository (owner/repo):</label>
             <input type="text" id="repo-input" value="sanketshirke67-bot/portfolio" />
             <button id="refresh-activity"><i class="fas fa-sync-alt"></i> Refresh</button>
           </div>
@@ -189,8 +190,8 @@
             <div class="testimonial-card"><i class="fas fa-quote-left"></i><p>"I'm impressed by the attention to detail and the clean code. Great work!"</p><h4>— John Smith, Developer</h4></div>
             <div class="testimonial-card"><i class="fas fa-quote-left"></i><p>"The dark mode toggle and animations make this portfolio stand out. Keep it up!"</p><h4>— Emily Chen, Designer</h4></div>
           </div>
-          <button class="carousel-prev">❮</button>
-          <button class="carousel-next">❯</button>
+          <button class="carousel-prev" aria-label="Previous testimonial">❮</button>
+          <button class="carousel-next" aria-label="Next testimonial">❯</button>
           <div class="carousel-dots"></div>
         </div>
       </div>
@@ -218,13 +219,13 @@
       <div class="container">
         <h2>Daily Learning Log</h2>
         <div class="timeline">
-         <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Visitor Count Status Indicator</h3><p>Added a color-coded dot next to the visitor count – green (new), yellow (growing), red (popular).</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Visitor Count Status Indicator</h3><p>Added a color-coded dot next to the visitor count – green (new), yellow (growing), red (popular).</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Last Modified Timestamp in Footer</h3><p>Added a "Last modified" timestamp in the footer – shows when the page was last updated.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Reset Streak Data with Confirmation</h3><p>Added a button to clear all streak data after a confirmation dialog – useful for starting fresh.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Keyboard Shortcut 'H' to Scroll to Home</h3><p>Press 'H' anywhere to instantly scroll back to the top of the page (Hero section) – even faster than 'T'.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Share on LinkedIn Button</h3><p>Added a button in the footer to share the portfolio on LinkedIn – great for professional networking.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 52</div><div class="timeline-content"><h3>Keyboard Shortcut 'F' to Focus Search</h3><p>Press 'F' anywhere to instantly focus the search bar in the Projects section – start typing right away.</p></div></div>
-          <div class="timeline-item"><div class="timeline-date">Day 51</div><div class="timeline-content"><h3>Share on Twitter Button</h3><p>Added a button in the footer that lets visitors share the portfolio on Twitter with a pre‑written message.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 51</div><div class="timeline-content"><h3>Share on Twitter Button</h3><p>Added a button in the footer that lets visitors share the portfolio on Twitter with a pre-written message.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 50</div><div class="timeline-content"><h3>🎉 50 Days! Console Easter Egg</h3><p>Open the developer console (F12) to see a hidden celebration message – a fun easter egg for fellow developers.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 49</div><div class="timeline-content"><h3>Keyboard Shortcut 'A' to Scroll to About</h3><p>Press 'A' anywhere to instantly jump to the About section – quick access to learn more about me.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 48</div><div class="timeline-content"><h3>Keyboard Shortcut 'G' to Scroll to GitHub Activity</h3><p>Press 'G' anywhere to instantly jump to the GitHub Activity section – quick access to my PRs and issues.</p></div></div>
@@ -239,7 +240,7 @@
           <div class="timeline-item"><div class="timeline-date">Day 39</div><div class="timeline-content"><h3>Show Total Project Count in Heading</h3><p>The projects section now displays the total number of repositories – a quick snapshot of my work.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 38</div><div class="timeline-content"><h3>Page Load Time Display</h3><p>The footer now shows how long the page took to load – a subtle tech touch.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 37</div><div class="timeline-content"><h3>Dynamic Copyright Year</h3><p>The footer year updates automatically – no need to change it manually.</p></div></div>
-          <div class="timeline-item"><div class="timeline-date">Day 36</div><div class="timeline-content"><h3>Time‑Based Greeting</h3><p>The footer now shows "Good morning/afternoon/evening" based on your local time – a small warm touch.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 36</div><div class="timeline-content"><h3>Time-Based Greeting</h3><p>The footer now shows "Good morning/afternoon/evening" based on your local time – a small warm touch.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 35</div><div class="timeline-content"><h3>Random Programming Quote on Hover</h3><p>Hover over any project card to see a random programming quote – a little inspiration while exploring.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 34</div><div class="timeline-content"><h3>Double-Click Empty Space to Scroll to Top</h3><p>Double-click anywhere on the page background (not on buttons or cards) to smoothly return to the top.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 33</div><div class="timeline-content"><h3>Random Developer Tip on Page Load</h3><p>Every visit shows a random helpful tip or quote – makes the portfolio more engaging.</p></div></div>
@@ -259,7 +260,7 @@
           <div class="timeline-item"><div class="timeline-date">Day 19</div><div class="timeline-content"><h3>Random Project Button</h3><p>Added a button that opens a random GitHub repository from my list – great for exploration.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 18</div><div class="timeline-content"><h3>Copy Link Button</h3><p>Added a footer button to copy the current page URL – makes sharing easy.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 17</div><div class="timeline-content"><h3>Streak Calendar</h3><p>Added a visual calendar to track consecutive days I've worked on this project. Uses localStorage.</p></div></div>
-          <div class="timeline-item"><div class="timeline-date">Day 16</div><div class="timeline-content"><h3>Keyboard Shortcut for Dark Mode</h3><p>Press 'D' to toggle dark/light mode – a small accessibility and power‑user improvement.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 16</div><div class="timeline-content"><h3>Keyboard Shortcut for Dark Mode</h3><p>Press 'D' to toggle dark/light mode – a small accessibility and power-user improvement.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 15</div><div class="timeline-content"><h3>Toggle Project Details</h3><p>Added a button to each GitHub project card that shows extra info (stars, forks, last update).</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 14</div><div class="timeline-content"><h3>Visit Counter with Welcome Back</h3><p>Shows how many times you've visited and a friendly welcome message using localStorage.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 13</div><div class="timeline-content"><h3>Show Most Recent Repository</h3><p>Displays which GitHub repo was last updated – shows active work.</p></div></div>
@@ -301,23 +302,26 @@
     <p id="visit-message" class="visit-message"></p>
     <p id="greeting" class="greeting-message"></p>
     <p id="load-time" class="load-time"></p>
-    <button id="copy-link-btn" class="copy-link-btn">🔗 Copy Link</button>
-    <button id="share-twitter-btn" class="share-btn twitter-btn">🐦 Share on Twitter</button>
     <p id="last-modified" class="last-modified"></p>
-    <button id="share-linkedin-btn" class="share-btn linkedin-btn">💼 Share on LinkedIn</button>
+    <div class="footer-actions">
+      <button id="copy-link-btn" class="copy-link-btn">🔗 Copy Link</button>
+      <button id="share-twitter-btn" class="share-btn twitter-btn">🐦 Share on Twitter</button>
+      <button id="share-linkedin-btn" class="share-btn linkedin-btn">💼 Share on LinkedIn</button>
+    </div>
   </footer>
 
   <button id="back-to-top" aria-label="Back to top">↑</button>
-  <div class="scroll-progress">
+
+  <div class="scroll-progress" aria-label="Scroll progress">
     <svg class="progress-ring" width="60" height="60">
       <circle class="progress-ring-circle-bg" stroke="#333" stroke-width="4" fill="transparent" r="26" cx="30" cy="30"/>
       <circle class="progress-ring-circle" stroke="#e94560" stroke-width="4" fill="transparent" r="26" cx="30" cy="30"/>
     </svg>
     <div class="scroll-percent">0%</div>
   </div>
+
   <div id="toast-container" class="toast-container"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@emailjs/browser@4/dist/email.min.js"></script>
   <script src="script.js"></script>
 </body>
 </html>
