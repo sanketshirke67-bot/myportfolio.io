@@ -59,7 +59,6 @@ function applyThemeToggle() {
   const isLight = body.classList.contains('light-mode');
   localStorage.setItem('theme', isLight ? 'light' : 'dark');
   toggleBtn.textContent = isLight ? '☀️' : '🌙';
-  // Refresh circular skill ring colors
   document.querySelectorAll('.circular-progress').forEach(c => {
     const val = parseInt(c.querySelector('.skill-percent')?.textContent, 10) || 0;
     const deg = (val / 100) * 360;
@@ -93,7 +92,12 @@ function typeEffect() {
     setTimeout(typeEffect, deleting ? 50 : 100);
   }
 }
-typeEffect();
+if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+  typeEffect();
+} else if (typingText) {
+  typingText.textContent = phrases[0];
+  typingText.style.borderRight = 'none';
+}
 
 // ========== STATS COUNTER ==========
 const statNumbers = document.querySelectorAll('.stat-number:not(#visitor-count)');
@@ -228,25 +232,19 @@ function renderProjects() {
     const toggleBtnEl = document.createElement('button');
     toggleBtnEl.textContent = '📋 Show details';
     toggleBtnEl.className = 'toggle-details-btn';
-    toggleBtnEl.addEventListener('click', () => {
+    toggleBtnEl.addEventListener('click', (e) => {
+      e.stopPropagation();
       detailsDiv.classList.toggle('show');
       toggleBtnEl.textContent = detailsDiv.classList.contains('show') ? '🔽 Hide details' : '📋 Show details';
     });
     card.appendChild(toggleBtnEl);
     card.appendChild(detailsDiv);
 
-    card.addEventListener('dblclick', () => {
-      window.open(repo.html_url, '_blank', 'noopener');
-      showToast(`🔗 Opening ${repo.name}...`, 'success');
-    });
-
-    const h3 = card.querySelector('h3');
-    h3.style.cursor = 'pointer';
-    h3.addEventListener('click', (e) => {
-      e.stopPropagation();
-      navigator.clipboard?.writeText(repo.name)
-        .then(() => showToast(`📋 Copied "${repo.name}"`, 'success'))
-        .catch(() => showToast('Failed to copy', 'error'));
+    // Click card body (not links/buttons) -> open modal
+    card.addEventListener('click', (e) => {
+      if (e.target.closest('a, button')) return;
+      if (window.getSelection()?.toString()) return;
+      openProjectModal(repo);
     });
 
     const quotes = [
@@ -481,6 +479,7 @@ function markToday() {
     data.lastUpdated = new Date().toISOString();
     saveStreakData(data);
     renderCalendar();
+    renderHeatmap();
     showToast('🔥 Day marked! Streak updated.', 'success');
   } else {
     showToast('Already marked today', 'info');
@@ -504,10 +503,36 @@ document.getElementById('reset-streak-btn')?.addEventListener('click', () => {
   if (confirm('⚠️ Are you sure you want to reset your entire streak data? This cannot be undone.')) {
     localStorage.removeItem(STORAGE_KEY);
     renderCalendar();
+    renderHeatmap();
     showToast('🗑️ Streak data has been reset.', 'success');
   }
 });
 renderCalendar();
+
+// ========== CONTRIBUTION HEATMAP ==========
+function renderHeatmap() {
+  const container = document.getElementById('contrib-heatmap');
+  if (!container) return;
+  const data = getStreakData();
+  const worked = new Set(data.dates);
+
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const start = new Date(today);
+  start.setDate(start.getDate() - 364);
+  while (start.getDay() !== 0) start.setDate(start.getDate() - 1);
+
+  container.innerHTML = '';
+  for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
+    const dateStr =
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const cell = document.createElement('div');
+    cell.className = 'heatmap-cell' + (worked.has(dateStr) ? ' worked' : '');
+    cell.title = `${d.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })} — ${worked.has(dateStr) ? '✅ Worked' : '· no work'}`;
+    container.appendChild(cell);
+  }
+}
+renderHeatmap();
 
 // ========== READING TIME ==========
 function addReadingTimes() {
@@ -538,7 +563,7 @@ addReadingTimes();
   localStorage.setItem('portfolioVisitCount', c);
 })();
 
-// ========== VISITOR COUNT (counterapi.dev + localStorage fallback) ==========
+// ========== VISITOR COUNT ==========
 async function updateVisitorCount() {
   const vSpan = document.getElementById('visitor-count');
   if (!vSpan) return;
@@ -645,7 +670,7 @@ sections.forEach(section => navObserver.observe(section));
 
 // ========== PARTICLES ==========
 const canvas = document.getElementById('particle-canvas');
-if (canvas) {
+if (canvas && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
   const ctx = canvas.getContext('2d');
   let particles = [];
   function resizeCanvas() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
@@ -682,6 +707,8 @@ if (canvas) {
   }
   initParticles();
   animateParticles();
+} else if (canvas) {
+  canvas.style.display = 'none';
 }
 
 // ========== CUSTOM CURSOR ==========
@@ -717,29 +744,384 @@ if (cursor && cursorFollower && !isTouchDevice) {
   if (projectsContainer) mo.observe(projectsContainer, { childList: true });
 }
 
-// ========== KEYBOARD SHORTCUTS (single handler) ==========
+// ========== BODY SCROLL LOCK HELPER ==========
+function updateBodyLock() {
+  const paletteOpen = document.getElementById('command-palette')?.classList.contains('open');
+  const modalOpen = document.getElementById('project-modal')?.classList.contains('open');
+  document.body.style.overflow = (paletteOpen || modalOpen) ? 'hidden' : '';
+}
+
+// ========== PROJECT MODAL ==========
+window._currentModalRepo = null;
+window._copyModalRepoName = function () {
+  const r = window._currentModalRepo;
+  if (!r) return;
+  navigator.clipboard?.writeText(r.name)
+    .then(() => showToast(`📋 Copied "${r.name}"`, 'success'))
+    .catch(() => showToast('Failed to copy', 'error'));
+};
+
+function openProjectModal(repo) {
+  const modal = document.getElementById('project-modal');
+  const modalBody = document.getElementById('modal-body');
+  if (!modal || !modalBody) return;
+  window._currentModalRepo = repo;
+  const updated = new Date(repo.updated_at).toLocaleDateString();
+  const created = new Date(repo.created_at).toLocaleDateString();
+  modalBody.innerHTML = `
+    <h2 id="modal-title">${repo.name}</h2>
+    <p class="modal-desc">${repo.description || 'No description provided.'}</p>
+    <div class="modal-stats">
+      <div class="modal-stat"><span class="label">Language</span><span class="value">${repo.language || '—'}</span></div>
+      <div class="modal-stat"><span class="label">Stars</span><span class="value">${repo.stargazers_count || 0}</span></div>
+      <div class="modal-stat"><span class="label">Forks</span><span class="value">${repo.forks_count || 0}</span></div>
+      <div class="modal-stat"><span class="label">Open Issues</span><span class="value">${repo.open_issues_count || 0}</span></div>
+      <div class="modal-stat"><span class="label">Created</span><span class="value" style="font-size:0.85rem">${created}</span></div>
+      <div class="modal-stat"><span class="label">Updated</span><span class="value" style="font-size:0.85rem">${updated}</span></div>
+    </div>
+    <div class="modal-links">
+      <a href="${repo.html_url}" target="_blank" rel="noopener">Open on GitHub →</a>
+      ${repo.homepage ? `<a href="${repo.homepage}" target="_blank" rel="noopener" class="ghost">Live Demo ↗</a>` : ''}
+      <button type="button" class="ghost modal-copy-btn" onclick="window._copyModalRepoName()">📋 Copy name</button>
+    </div>
+  `;
+  modal.classList.add('open');
+  updateBodyLock();
+  document.querySelector('.modal-close')?.focus();
+}
+
+function closeProjectModal() {
+  const modal = document.getElementById('project-modal');
+  if (!modal) return;
+  modal.classList.remove('open');
+  updateBodyLock();
+}
+
+document.querySelectorAll('[data-close-modal]').forEach(el => {
+  el.addEventListener('click', closeProjectModal);
+});
+
+// ========== COMMAND PALETTE ==========
+let paletteOpen = false;
+let paletteSelectedIndex = 0;
+let paletteFiltered = [];
+
+function scrollToSection(id) {
+  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+}
+function copyLink() {
+  navigator.clipboard?.writeText(window.location.href)
+    .then(() => showToast('🔗 Link copied!', 'success'))
+    .catch(() => showToast('Failed to copy', 'error'));
+}
+
+function getPaletteItems() {
+  const sections = [
+    { name: 'Home', icon: '🏠', category: 'Section', action: () => scrollToSection('home') },
+    { name: 'About', icon: '👤', category: 'Section', action: () => scrollToSection('about') },
+    { name: 'Skills', icon: '⚡', category: 'Section', action: () => scrollToSection('skills') },
+    { name: 'Projects', icon: '📦', category: 'Section', action: () => scrollToSection('projects') },
+    { name: 'GitHub Activity', icon: '📊', category: 'Section', action: () => scrollToSection('github-activity') },
+    { name: 'Blog', icon: '📝', category: 'Section', action: () => scrollToSection('blog') },
+    { name: 'Testimonials', icon: '💬', category: 'Section', action: () => scrollToSection('testimonials') },
+    { name: 'Streak Calendar', icon: '🔥', category: 'Section', action: () => scrollToSection('streak-calendar') },
+    { name: 'Daily Log', icon: '📅', category: 'Section', action: () => scrollToSection('daily-log') },
+    { name: 'Terminal', icon: '⌨️', category: 'Section', action: () => scrollToSection('terminal') },
+    { name: 'Contact', icon: '✉️', category: 'Section', action: () => scrollToSection('contact') }
+  ];
+  const actions = [
+    { name: 'Toggle Dark Mode', icon: '🌓', category: 'Action', action: () => applyThemeToggle(), hint: 'D' },
+    { name: 'Copy Link', icon: '🔗', category: 'Action', action: () => copyLink(), hint: 'L' },
+    { name: 'Random Project', icon: '🎲', category: 'Action', action: () => openRandomProject(), hint: 'R' },
+    { name: 'Focus Search', icon: '🔍', category: 'Action', action: () => { scrollToSection('projects'); setTimeout(() => document.getElementById('project-search')?.focus(), 400); }, hint: 'F' },
+    { name: 'Scroll to Top', icon: '⬆️', category: 'Action', action: () => window.scrollTo({ top: 0, behavior: 'smooth' }), hint: 'T' },
+    { name: 'Share on Twitter', icon: '🐦', category: 'Action', action: () => document.getElementById('share-twitter-btn')?.click() },
+    { name: 'Share on LinkedIn', icon: '💼', category: 'Action', action: () => document.getElementById('share-linkedin-btn')?.click() },
+    { name: 'Export Streak', icon: '📥', category: 'Action', action: () => document.getElementById('export-streak-btn')?.click() },
+    { name: 'Print / Save PDF', icon: '🖨️', category: 'Action', action: () => window.print() }
+  ];
+  const projects = allRepos.slice(0, 12).map(r => ({
+    name: r.name,
+    icon: '📁',
+    category: 'Project',
+    action: () => {
+      closePalette();
+      setTimeout(() => openProjectModal(r), 150);
+    }
+  }));
+  return [...sections, ...actions, ...projects];
+}
+
+function openPalette() {
+  const pal = document.getElementById('command-palette');
+  const input = document.getElementById('palette-input');
+  if (!pal) return;
+  pal.classList.add('open');
+  paletteOpen = true;
+  paletteSelectedIndex = 0;
+  paletteFiltered = getPaletteItems();
+  input.value = '';
+  input.focus();
+  renderPalette();
+  updateBodyLock();
+}
+function closePalette() {
+  const pal = document.getElementById('command-palette');
+  if (!pal) return;
+  pal.classList.remove('open');
+  paletteOpen = false;
+  updateBodyLock();
+}
+function renderPalette() {
+  const list = document.getElementById('palette-list');
+  if (!list) return;
+  if (paletteFiltered.length === 0) {
+    list.innerHTML = '<div class="palette-empty">No matches</div>';
+    return;
+  }
+  list.innerHTML = '';
+  paletteFiltered.forEach((item, i) => {
+    const row = document.createElement('div');
+    row.className = 'palette-item' + (i === paletteSelectedIndex ? ' selected' : '');
+    row.dataset.index = i;
+    row.innerHTML = `
+      <span class="palette-item-icon">${item.icon}</span>
+      <span class="palette-item-name">${item.name}</span>
+      <span class="palette-item-category">${item.category}</span>
+      ${item.hint ? `<span class="palette-item-hint">${item.hint}</span>` : ''}
+    `;
+    row.addEventListener('click', () => {
+      paletteSelectedIndex = i;
+      runPaletteItem();
+    });
+    row.addEventListener('mouseenter', () => {
+      paletteSelectedIndex = i;
+      updatePaletteSelection();
+    });
+    list.appendChild(row);
+  });
+  list.querySelector('.palette-item.selected')?.scrollIntoView({ block: 'nearest' });
+}
+function updatePaletteSelection() {
+  document.querySelectorAll('.palette-item').forEach((r, idx) => {
+    r.classList.toggle('selected', idx === paletteSelectedIndex);
+  });
+  document.querySelector('.palette-item.selected')?.scrollIntoView({ block: 'nearest' });
+}
+function runPaletteItem() {
+  const item = paletteFiltered[paletteSelectedIndex];
+  if (!item) return;
+  closePalette();
+  setTimeout(() => item.action(), 60);
+}
+function filterPalette(query) {
+  const q = query.trim().toLowerCase();
+  if (!q) {
+    paletteFiltered = getPaletteItems();
+  } else {
+    paletteFiltered = getPaletteItems().filter(item =>
+      item.name.toLowerCase().includes(q) || item.category.toLowerCase().includes(q)
+    );
+  }
+  paletteSelectedIndex = 0;
+  renderPalette();
+}
+
+document.getElementById('palette-input')?.addEventListener('input', (e) => {
+  filterPalette(e.target.value);
+});
+document.querySelectorAll('[data-close-palette]').forEach(el => {
+  el.addEventListener('click', closePalette);
+});
+
+// ========== INTERACTIVE TERMINAL ==========
+function initTerminal() {
+  const input = document.getElementById('terminal-input');
+  const output = document.getElementById('terminal-output');
+  if (!input || !output) return;
+
+  function print(text, cls = '') {
+    const line = document.createElement('div');
+    line.className = 'terminal-line' + (cls ? ' ' + cls : '');
+    line.textContent = text;
+    output.appendChild(line);
+    output.scrollTop = output.scrollHeight;
+  }
+
+  const commands = {
+    help: () => {
+      print('Available commands:', 'terminal-info');
+      print('  help              — show this list');
+      print('  about             — short bio');
+      print('  skills            — list skills');
+      print('  projects          — list top projects');
+      print('  contact           — how to reach me');
+      print('  theme [dark|light] — switch theme');
+      print('  goto [section]    — scroll to a section');
+      print('  date              — current date & time');
+      print('  whoami            — print current user');
+      print('  echo [text]       — repeat text');
+      print('  ls / cat [file]   — pretend filesystem');
+      print('  clear             — clear terminal');
+      print('  secret            — ???');
+      print('  matrix            — follow the white rabbit');
+    },
+    about: () => print('Sanket Shirke — self-taught developer. I build websites, ship daily, and document the journey.', 'terminal-success'),
+    skills: () => {
+      print('HTML5 · 90%', 'terminal-success');
+      print('CSS3  · 85%', 'terminal-success');
+      print('JS    · 70%', 'terminal-success');
+      print('Git   · 80%', 'terminal-success');
+    },
+    projects: () => {
+      if (!allRepos.length) return print('Projects not loaded yet. Try again in a second.', 'terminal-error');
+      print(`Top ${Math.min(5, allRepos.length)} projects:`, 'terminal-info');
+      allRepos.slice(0, 5).forEach(r =>
+        print(`  • ${r.name}${r.description ? ' — ' + r.description.slice(0, 60) + (r.description.length > 60 ? '…' : '') : ''}`)
+      );
+      print('Tip: press Ctrl/Cmd+K to open any project from the command palette.', 'terminal-info');
+    },
+    contact: () => {
+      print('Email: sanketshirke67@gmail.com', 'terminal-success');
+      print('Or use the contact form below.', 'terminal-info');
+    },
+    theme: (args) => {
+      const mode = (args[0] || '').toLowerCase();
+      if (mode === 'dark') {
+        if (body.classList.contains('light-mode')) applyThemeToggle();
+        print('Theme → dark', 'terminal-success');
+      } else if (mode === 'light') {
+        if (!body.classList.contains('light-mode')) applyThemeToggle();
+        print('Theme → light', 'terminal-success');
+      } else {
+        print('Usage: theme [dark|light]', 'terminal-error');
+      }
+    },
+    goto: (args) => {
+      const id = (args[0] || '').toLowerCase();
+      const map = {
+        home: 'home', about: 'about', skills: 'skills', projects: 'projects',
+        activity: 'github-activity', 'github-activity': 'github-activity',
+        blog: 'blog', testimonials: 'testimonials', streak: 'streak-calendar',
+        'streak-calendar': 'streak-calendar', log: 'daily-log', 'daily-log': 'daily-log',
+        terminal: 'terminal', contact: 'contact'
+      };
+      const target = map[id];
+      if (!target) return print(`Unknown section "${id}". Try: home, about, skills, projects, blog, contact, terminal.`, 'terminal-error');
+      document.getElementById(target)?.scrollIntoView({ behavior: 'smooth' });
+      print(`→ ${target}`, 'terminal-success');
+    },
+    clear: () => {
+      output.innerHTML = '';
+      const line = document.createElement('div');
+      line.className = 'terminal-line';
+      line.innerHTML = 'Welcome. Type <span class="terminal-cmd">help</span> to begin.';
+      output.appendChild(line);
+    },
+    date: () => print(new Date().toLocaleString(), 'terminal-success'),
+    whoami: () => print('visitor@portfolio — a curious human, presumably.', 'terminal-success'),
+    echo: (args) => print(args.join(' ')),
+    ls: () => print('about.txt   skills.txt   projects/   blog/   contact.md   secret.txt'),
+    cat: (args) => {
+      const f = args[0];
+      const files = {
+        'about.txt': 'Sanket Shirke — developer, learner, builder.',
+        'skills.txt': 'HTML5, CSS3, JavaScript, Git & GitHub.',
+        'contact.md': 'sanketshirke67@gmail.com',
+        'secret.txt': '🔐 The cake is a lie. Try the Matrix instead.'
+      };
+      if (!f) return print('Usage: cat [file]', 'terminal-error');
+      if (f === 'secret.txt') print(files[f], 'terminal-info');
+      else if (files[f]) print(files[f], 'terminal-success');
+      else print(`cat: ${f}: No such file`, 'terminal-error');
+    },
+    sudo: () => print('Nice try. 🚫 Permission denied.', 'terminal-error'),
+    matrix: () => {
+      print('Wake up, Neo…', 'terminal-success');
+      print('The Matrix has you.', 'terminal-success');
+      print('Follow the white rabbit. 🐇', 'terminal-success');
+    },
+    secret: () => {
+      print('🔓 You found the secret command.', 'terminal-info');
+      print('Try: matrix · sudo · cat secret.txt', 'terminal-info');
+    },
+    exit: () => print('You can check out any time you like, but you can never leave. 🎸', 'terminal-info')
+  };
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter') return;
+    const raw = input.value.trim();
+    input.value = '';
+    const promptLine = document.createElement('div');
+    promptLine.className = 'terminal-line terminal-prompt-line';
+    promptLine.innerHTML = `<span style="color:#e94560">$</span> ${raw.replace(/</g, '&lt;')}`;
+    output.appendChild(promptLine);
+    if (!raw) { output.scrollTop = output.scrollHeight; return; }
+    const [cmd, ...args] = raw.split(/\s+/);
+    const fn = commands[cmd.toLowerCase()];
+    if (fn) {
+      fn(args);
+    } else {
+      print(`command not found: ${cmd}. Type "help" for a list.`, 'terminal-error');
+    }
+    output.scrollTop = output.scrollHeight;
+  });
+
+  document.getElementById('terminal')?.addEventListener('click', (e) => {
+    if (!e.target.closest('input')) input.focus();
+  });
+}
+initTerminal();
+
+// ========== KEYBOARD SHORTCUTS ==========
 document.addEventListener('keydown', (e) => {
+  // Ctrl/Cmd+K always opens palette (even from inputs)
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    paletteOpen ? closePalette() : openPalette();
+    return;
+  }
+  // Palette navigation (only when open)
+  if (paletteOpen) {
+    if (e.key === 'Escape') { e.preventDefault(); closePalette(); return; }
+    if (e.key === 'ArrowDown') {
+      e.preventDefault();
+      if (paletteFiltered.length === 0) return;
+      paletteSelectedIndex = Math.min(paletteSelectedIndex + 1, paletteFiltered.length - 1);
+      updatePaletteSelection();
+      return;
+    }
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      if (paletteFiltered.length === 0) return;
+      paletteSelectedIndex = Math.max(paletteSelectedIndex - 1, 0);
+      updatePaletteSelection();
+      return;
+    }
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      runPaletteItem();
+      return;
+    }
+    return;
+  }
+  // Modal close
+  if (e.key === 'Escape') {
+    closeProjectModal();
+    return;
+  }
+  // Skip shortcuts when typing in inputs
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA') return;
 
   const k = e.key.toLowerCase();
-
-  if (k === 'd') {
-    e.preventDefault(); applyThemeToggle();
-    showToast('🌓 Dark mode toggled', 'success'); return;
-  }
+  if (k === 'd') { e.preventDefault(); applyThemeToggle(); showToast('🌓 Dark mode toggled', 'success'); return; }
   if (e.key === '?' || (e.shiftKey && e.key === '/')) {
     e.preventDefault();
-    showToast('⌨️ Shortcuts: D (dark mode), L (copy link), R (random project), F (focus search), T (top), H (home), A (about), S (skills), P (projects), C (contact), B (blog), G (GitHub activity), ? (this help)', 'info');
+    showToast('⌨️ Shortcuts: D dark mode · L copy link · R random project · F focus search · T top · H home · A about · S skills · P projects · C contact · B blog · G activity · Ctrl/Cmd+K palette · ? help', 'info');
     return;
   }
-  if (k === 'l') {
-    e.preventDefault();
-    navigator.clipboard?.writeText(window.location.href)
-      .then(() => showToast('🔗 Link copied!', 'success'))
-      .catch(() => showToast('Failed to copy', 'error'));
-    return;
-  }
+  if (k === 'l') { e.preventDefault(); copyLink(); return; }
   if (k === 'r') { e.preventDefault(); openRandomProject(); return; }
   if (k === 'f') {
     e.preventDefault();
@@ -771,10 +1153,10 @@ document.addEventListener('keydown', (e) => {
 // ========== RANDOM TIP ON LOAD ==========
 const tips = [
   '💡 Tip: Press "?" for shortcuts!',
-  '🔥 Double-click a project card to open repo.',
-  '📋 Click any repo name to copy it.',
+  '⌘ Press Ctrl/Cmd+K to open the command palette.',
   '⚡ Press "R" for a random project.',
   '🎨 Press "D" for dark mode.',
+  '⌨️ Try the Terminal section — type "help".',
   '📁 Export streak data with the button.',
   '🚀 "The best way to predict the future is to create it."',
   '📌 Press "T" to scroll to top instantly.',
@@ -812,7 +1194,9 @@ document.addEventListener('dblclick', (e) => {
   const isInteractive = ignoreTags.includes(target.tagName) ||
     target.closest('.project-card') || target.closest('.streak-btn') ||
     target.closest('.carousel-prev') || target.closest('.carousel-next') ||
-    target.closest('.nav-links') || target.closest('nav');
+    target.closest('.nav-links') || target.closest('nav') ||
+    target.closest('.modal') || target.closest('.palette') ||
+    target.closest('.terminal') || target.closest('.heatmap');
   if (!isInteractive) window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 
@@ -901,5 +1285,12 @@ if (contactForm) {
     window.location.href = `mailto:sanketshirke67@gmail.com?subject=${subject}&body=${bodyText}`;
     showToast('📧 Opening your email client...', 'success');
     contactForm.reset();
+  });
+}
+
+// ========== PWA SERVICE WORKER ==========
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => { /* silent fail on file:// */ });
   });
 }

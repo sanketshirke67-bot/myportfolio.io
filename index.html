@@ -4,9 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>My Portfolio | Sanket Shirke – 59 Days of Progress</title>
+  <meta name="theme-color" content="#e94560" />
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&family=Playfair+Display:wght@700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
   <link rel="stylesheet" href="style.css" />
+  <link rel="manifest" href="manifest.json" />
 </head>
 <body>
   <!-- Custom Cursor -->
@@ -35,6 +37,7 @@
         <li><a href="#testimonials">Testimonials</a></li>
         <li><a href="#streak-calendar">Streak</a></li>
         <li><a href="#daily-log">Daily Log</a></li>
+        <li><a href="#terminal">Terminal</a></li>
         <li><a href="#contact">Contact</a></li>
       </ul>
       <div class="nav-buttons">
@@ -206,6 +209,8 @@
           <div class="streak-card"><i class="fas fa-calendar-check"></i><span id="total-days">0</span><p>Total Days Worked</p></div>
         </div>
         <div id="calendar" class="calendar-grid"></div>
+        <h3 class="heatmap-title">Last 12 months</h3>
+        <div id="contrib-heatmap" class="heatmap" aria-label="Contribution heatmap"></div>
         <div class="streak-actions">
           <button id="mark-today-btn" class="streak-btn">✅ Mark Today as Worked</button>
           <button id="reset-streak-btn" class="streak-btn reset-btn">🗑️ Reset Streak</button>
@@ -219,6 +224,12 @@
       <div class="container">
         <h2>Daily Learning Log</h2>
         <div class="timeline">
+          <div class="timeline-item"><div class="timeline-date">Day 64</div><div class="timeline-content"><h3>PWA Support</h3><p>Added a manifest and service worker – the portfolio is now installable and works offline.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 63</div><div class="timeline-content"><h3>Reduced Motion Support</h3><p>Respects <code>prefers-reduced-motion</code> – animations, particles and typing effect turn off for users who need it.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 62</div><div class="timeline-content"><h3>Project Modal</h3><p>Click a project card to open a modal with full details, stats, and quick links.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 61</div><div class="timeline-content"><h3>Contributions Heatmap</h3><p>Added a GitHub-style 12-month heatmap driven by the streak data – see my consistency at a glance.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 60</div><div class="timeline-content"><h3>Interactive Terminal</h3><p>Added a mini terminal section: try <code>help</code>, <code>theme dark</code>, <code>goto projects</code>, <code>sudo</code>, <code>matrix</code>.</p></div></div>
+          <div class="timeline-item"><div class="timeline-date">Day 59</div><div class="timeline-content"><h3>Command Palette (Ctrl/Cmd + K)</h3><p>One overlay to jump to any section, run actions, or open a project – fuzzy search included.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Visitor Count Status Indicator</h3><p>Added a color-coded dot next to the visitor count – green (new), yellow (growing), red (popular).</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Last Modified Timestamp in Footer</h3><p>Added a "Last modified" timestamp in the footer – shows when the page was last updated.</p></div></div>
           <div class="timeline-item"><div class="timeline-date">Day 53</div><div class="timeline-content"><h3>Reset Streak Data with Confirmation</h3><p>Added a button to clear all streak data after a confirmation dialog – useful for starting fresh.</p></div></div>
@@ -280,6 +291,29 @@
       </div>
     </section>
 
+    <!-- Interactive Terminal -->
+    <section id="terminal" class="terminal-section">
+      <div class="container">
+        <h2>Terminal</h2>
+        <p class="terminal-sub">Try <code>help</code>, <code>whoami</code>, <code>theme light</code>, <code>goto projects</code>, <code>matrix</code></p>
+        <div class="terminal" id="terminal">
+          <div class="terminal-header">
+            <span class="terminal-dot red"></span>
+            <span class="terminal-dot yellow"></span>
+            <span class="terminal-dot green"></span>
+            <span class="terminal-title">sanket@portfolio:~</span>
+          </div>
+          <div class="terminal-body" id="terminal-output">
+            <div class="terminal-line">Welcome. Type <span class="terminal-cmd">help</span> to begin.</div>
+          </div>
+          <div class="terminal-input-row">
+            <span class="terminal-prompt">$</span>
+            <input type="text" id="terminal-input" class="terminal-input" autocomplete="off" spellcheck="false" aria-label="Terminal input" />
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- Contact -->
     <section id="contact" class="contact">
       <div class="container">
@@ -318,6 +352,33 @@
       <circle class="progress-ring-circle" stroke="#e94560" stroke-width="4" fill="transparent" r="26" cx="30" cy="30"/>
     </svg>
     <div class="scroll-percent">0%</div>
+  </div>
+
+  <!-- Project Modal -->
+  <div id="project-modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal-backdrop" data-close-modal></div>
+    <div class="modal-content">
+      <button class="modal-close" aria-label="Close modal" data-close-modal>✕</button>
+      <div id="modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Command Palette -->
+  <div id="command-palette" class="palette" role="dialog" aria-modal="true" aria-label="Command palette">
+    <div class="palette-backdrop" data-close-palette></div>
+    <div class="palette-panel">
+      <div class="palette-input-row">
+        <span class="palette-icon">⌘</span>
+        <input type="text" id="palette-input" class="palette-input" placeholder="Jump to section, run action, open project..." autocomplete="off" spellcheck="false" />
+        <span class="palette-hint">Esc to close</span>
+      </div>
+      <div id="palette-list" class="palette-list"></div>
+      <div class="palette-footer">
+        <span><kbd>↑</kbd><kbd>↓</kbd> navigate</span>
+        <span><kbd>Enter</kbd> run</span>
+        <span><kbd>Esc</kbd> close</span>
+      </div>
+    </div>
   </div>
 
   <div id="toast-container" class="toast-container"></div>

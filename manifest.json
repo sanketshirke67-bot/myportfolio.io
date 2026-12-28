@@ -1,0 +1,25 @@
+{
+  "name": "Sanket Shirke — Portfolio",
+  "short_name": "Sanket",
+  "description": "A living portfolio built day by day — projects, streak, blog, terminal and more.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f0f1a",
+  "theme_color": "#e94560",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'%3E%3Crect width='192' height='192' rx='32' fill='%230f0f1a'/%3E%3Ctext x='96' y='128' font-size='110' font-family='Georgia,serif' font-weight='bold' text-anchor='middle' fill='%23e94560'%3ES%3C/text%3E%3C/svg%3E",
+      "sizes": "192x192",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'%3E%3Crect width='512' height='512' rx='64' fill='%230f0f1a'/%3E%3Ctext x='256' y='340' font-size='290' font-family='Georgia,serif' font-weight='bold' text-anchor='middle' fill='%23e94560'%3ES%3C/text%3E%3C/svg%3E",
+      "sizes": "512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
